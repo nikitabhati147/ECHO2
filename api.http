@@ -1,0 +1,26 @@
+### Open this file in IntelliJ or VS Code (REST Client extension) and click "Send Request".
+
+### Health
+GET http://localhost:8080/actuator/health
+
+### Report a problem
+POST http://localhost:8080/api/v1/problems
+Content-Type: application/json
+
+{
+  "title": "Factory dumping waste near campus",
+  "description": "Chemical waste is being dumped into the canal behind the college every night.",
+  "category": "ENVIRONMENT",
+  "locality": "Rohini",
+  "latitude": 28.71,
+  "longitude": 77.11
+}
+
+### Feed (filters optional)
+GET http://localhost:8080/api/v1/problems?locality=rohini&category=ENVIRONMENT&page=0&size=20
+
+### Invalid request -> 400 with field errors
+POST http://localhost:8080/api/v1/problems
+Content-Type: application/json
+
+{ "title": "x" }
