@@ -1,0 +1,7 @@
+# In-memory H2 running in PostgreSQL compatibility mode.
+# Use when Docker/Postgres isn't available (and in tests). Data is lost on restart.
+spring:
+  datasource:
+    url: jdbc:h2:mem:echo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:

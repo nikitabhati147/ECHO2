@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: echo-api
+  # Real database: PostgreSQL. Values come from env vars, with local defaults that match docker-compose.yml.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/echo}
+    username: ${DB_USERNAME:echo}
+    password: ${DB_PASSWORD:echo}
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    # Don't keep DB connections open while rendering responses (a common performance trap).
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
