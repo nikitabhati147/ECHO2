@@ -37,7 +37,8 @@ public class Authority {
     @Column(length = 30)
     private Category category;
 
-    @Column(nullable = false, length = 120)
+    /** Null means this authority covers every place. */
+    @Column(length = 120)
     private String locality;
 
     /** Only verified authorities are ever emailed. */

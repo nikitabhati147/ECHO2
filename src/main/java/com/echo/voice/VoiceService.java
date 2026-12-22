@@ -1,7 +1,10 @@
 package com.echo.voice;
 
+import com.echo.common.web.ConflictException;
 import com.echo.common.web.NotFoundException;
+import com.echo.escalation.EscalationService;
 import com.echo.problem.ProblemRepository;
+import com.echo.problem.ProblemStatus;
 import com.echo.user.CurrentUserProvider;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -17,19 +20,24 @@ public class VoiceService {
     private final VoiceRepository voices;
     private final ProblemRepository problems;
     private final CurrentUserProvider currentUser;
+    private final EscalationService escalation;
 
-    public VoiceService(VoiceRepository voices, ProblemRepository problems, CurrentUserProvider currentUser) {
+    public VoiceService(VoiceRepository voices, ProblemRepository problems, CurrentUserProvider currentUser,
+                        EscalationService escalation) {
         this.voices = voices;
         this.problems = problems;
         this.currentUser = currentUser;
+        this.escalation = escalation;
     }
 
     @Transactional
     public VoiceResponse add(UUID problemId) {
         UUID userId = currentUser.requireCurrentUser().getId();
-        requireProblem(problemId);
+        requireActiveProblem(problemId);
         if (voices.insertIfAbsent(UUID.randomUUID(), problemId, userId) == 1) {
             problems.changeVoiceCount(problemId, 1);
+            // Enough voices? Then the first authority is contacted in this same transaction.
+            escalation.onVoiceAdded(problems.findById(problemId).orElseThrow());
         }
         return new VoiceResponse(problemId, true, problems.findVoiceCount(problemId));
     }
@@ -37,16 +45,18 @@ public class VoiceService {
     @Transactional
     public VoiceResponse remove(UUID problemId) {
         UUID userId = currentUser.requireCurrentUser().getId();
-        requireProblem(problemId);
+        requireActiveProblem(problemId);
         if (voices.deleteVoice(problemId, userId) == 1) {
             problems.changeVoiceCount(problemId, -1);
         }
         return new VoiceResponse(problemId, false, problems.findVoiceCount(problemId));
     }
 
-    private void requireProblem(UUID problemId) {
-        if (!problems.existsById(problemId)) {
-            throw new NotFoundException("Problem", problemId);
+    private void requireActiveProblem(UUID problemId) {
+        ProblemStatus status = problems.findStatus(problemId)
+                .orElseThrow(() -> new NotFoundException("Problem", problemId));
+        if (status.isFinished()) {
+            throw new ConflictException("This problem is finished, so its voices can't change");
         }
     }
 }
