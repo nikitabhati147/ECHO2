@@ -33,6 +33,18 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Reuse the Maven download from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
+      # The download sometimes fails on shared build servers, so try more than once.
+      - name: Get Maven
+        run: |
+          for wait in 5 15 30 60; do ./mvnw -v && exit 0; sleep $wait; done
+          ./mvnw -v
+
       - name: Build and test
         run: ./mvnw -B verify
         # Environment variables beat the h2 profile, so in CI the tests run on real PostgreSQL.
