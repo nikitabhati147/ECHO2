@@ -4,17 +4,18 @@
 
 Someone reports a problem, for example a factory dumping waste near a college. Local residents and students see it in their feed and add their voice. Once enough people have voiced it, Echo sends **one** verified notice to the party directly responsible. If nobody responds in time, the problem escalates automatically: **directly responsible party → local government → NGOs**.
 
-> Status: in active development. Day 1 of 6: domain model and core API.
+> Status: in active development. Day 2 of 6: accounts and voicing.
 
 ## Tech stack
 
 | Area | Choice |
 |---|---|
 | Language / framework | Java 21, Spring Boot 4 |
+| Security | Spring Security, JWT bearer tokens, BCrypt |
 | Persistence | PostgreSQL, Spring Data JPA (Hibernate), Flyway migrations |
 | API | REST, Bean Validation, RFC 9457 problem-detail errors |
 | Ops | Spring Actuator health checks, Docker Compose, GitHub Actions CI |
-| Testing | JUnit 5, Spring MockMvc full-stack integration tests |
+| Testing | JUnit 5, Spring MockMvc full-stack integration tests; H2 locally, real PostgreSQL in CI |
 
 ## Running locally
 
@@ -33,16 +34,27 @@ docker compose up -d
 
 The API runs at `http://localhost:8080`. Sample requests are in [`api.http`](api.http).
 
+The `dev` profile adds a demo account; its login is in [`R__demo_data.sql`](src/main/resources/db/seed/R__demo_data.sql).
+
+Outside the `dev` profile you must set `JWT_SECRET` (at least 32 characters). The app refuses to start without it.
+
 **Tests:** `./mvnw verify`
 
 ## API (v1)
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/api/v1/problems` | Report a problem. Returns `201` with a `Location` header |
-| `GET` | `/api/v1/problems/{id}` | Get one problem |
-| `GET` | `/api/v1/problems?category=&status=&locality=&page=&size=` | Feed: newest first, paginated (max 50 per page) |
-| `GET` | `/actuator/health` | Health check |
+| Method | Path | Login? | Description |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | | Create an account. Returns an access token |
+| `POST` | `/api/v1/auth/login` | | Exchange email and password for an access token |
+| `GET` | `/api/v1/auth/me` | yes | The logged-in user |
+| `POST` | `/api/v1/problems` | yes | Report a problem. Returns `201` with a `Location` header |
+| `PUT` | `/api/v1/problems/{id}/voice` | yes | Add your voice. Safe to repeat |
+| `DELETE` | `/api/v1/problems/{id}/voice` | yes | Remove your voice. Safe to repeat |
+| `GET` | `/api/v1/problems/{id}` | | Get one problem |
+| `GET` | `/api/v1/problems?category=&status=&locality=&page=&size=` | | Feed: newest first, paginated (max 50 per page) |
+| `GET` | `/actuator/health` | | Health check |
+
+Send the token as `Authorization: Bearer <accessToken>`. Tokens last one hour.
 
 Every error, from any endpoint, has the same JSON shape:
 
@@ -66,12 +78,21 @@ Every error, from any endpoint, has the same JSON shape:
 - **Stable pagination.** The feed sorts by `(created_at, id)`, so rows with the same timestamp never repeat or go missing between pages.
 - **Optimistic locking** (`@Version`) on problems, so concurrent updates fail loudly instead of overwriting each other.
 - **Package by feature** (`problem`, `voice`, `authority`, `escalation`, `user`) rather than by layer.
-- **"Who is the current user?" sits behind an interface** (`CurrentUserProvider`). It is a demo implementation for now and becomes JWT-based in the next step, with no changes to the code that uses it.
+- **"Who is the current user?" sits behind an interface** (`CurrentUserProvider`). Swapping the first demo implementation for the JWT one needed no change to `ProblemService`.
+- **Protected by default.** Only reading, registering and logging in are public. Any new endpoint needs a token unless it is explicitly opened.
+- **Voicing is idempotent** (`PUT`/`DELETE`, `INSERT ... ON CONFLICT DO NOTHING`). Double clicks and retries count once, and the counter is changed by the database (`voice_count + 1`), so simultaneous voices aren't lost. Both cases have concurrency tests.
+- **Login doesn't reveal who has an account.** A wrong password and an unknown email give the same response and do the same hashing work.
+
+## Known limitations
+
+- No rate limiting on login yet, so password guessing isn't slowed down.
+- Email addresses aren't verified, so one person could create several accounts to add extra voices.
+- Tokens can't be revoked before they expire, and there are no refresh tokens.
 
 ## Roadmap
 
 - [x] Day 1: Domain model, schema, Problem API, validation, error handling, CI
-- [ ] Day 2: Authentication (Spring Security + JWT), voicing, user feed
+- [x] Day 2: Authentication (Spring Security + JWT), voicing
 - [ ] Day 3: Escalation engine: state machine, timers, transactional outbox, digest emails
 - [ ] Day 4: AI classification and moderation, authority suggestions with human verification
 - [ ] Day 5: Test hardening (Testcontainers) and web UI
