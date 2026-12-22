@@ -2,6 +2,7 @@ package com.echo.problem;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -17,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -32,6 +34,11 @@ class ProblemApiIntegrationTest {
     @Autowired
     MockMvc mvc;
 
+    /** Skips token parsing and acts as the seeded demo user. Real tokens are covered in AuthApiIntegrationTest. */
+    private static RequestPostProcessor demoUser() {
+        return jwt().jwt(token -> token.subject("00000000-0000-0000-0000-000000000001"));
+    }
+
     private static String problemJson(String title, String category, String locality) {
         return """
                 {
@@ -46,9 +53,9 @@ class ProblemApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST creates a problem: 201, Location header, status OPEN, demo author")
+    @DisplayName("POST creates a problem: 201, Location header, status OPEN, author from the token")
     void createsProblem() throws Exception {
-        mvc.perform(post("/api/v1/problems")
+        mvc.perform(post("/api/v1/problems").with(demoUser())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(problemJson("Factory dumping waste near campus", "ENVIRONMENT", "Rohini")))
                 .andExpect(status().isCreated())
@@ -62,7 +69,7 @@ class ProblemApiIntegrationTest {
     @Test
     @DisplayName("POST with invalid fields returns 400 with a per-field error map")
     void rejectsInvalidProblem() throws Exception {
-        mvc.perform(post("/api/v1/problems")
+        mvc.perform(post("/api/v1/problems").with(demoUser())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title": "short", "description": "too short", "locality": ""}
@@ -78,7 +85,7 @@ class ProblemApiIntegrationTest {
     @Test
     @DisplayName("POST with an unknown category value returns 400, not 500")
     void rejectsUnknownCategory() throws Exception {
-        mvc.perform(post("/api/v1/problems")
+        mvc.perform(post("/api/v1/problems").with(demoUser())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(problemJson("Factory dumping waste near campus", "ALIENS", "Rohini")))
                 .andExpect(status().isBadRequest());
@@ -87,7 +94,7 @@ class ProblemApiIntegrationTest {
     @Test
     @DisplayName("GET by id returns the problem; unknown id returns 404 problem detail")
     void getsProblemById() throws Exception {
-        String location = mvc.perform(post("/api/v1/problems")
+        String location = mvc.perform(post("/api/v1/problems").with(demoUser())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(problemJson("Broken streetlights on main road", "SAFETY", "Rohini")))
                 .andReturn().getResponse().getHeader("Location");
@@ -110,7 +117,7 @@ class ProblemApiIntegrationTest {
                 {"Garbage not collected for two weeks", "ENVIRONMENT", "Rohini"},
                 {"Potholes on the college approach road", "INFRASTRUCTURE", "Rohini"},
                 {"Smoke from brick kilns every evening", "ENVIRONMENT", "Dwarka"}}) {
-            mvc.perform(post("/api/v1/problems")
+            mvc.perform(post("/api/v1/problems").with(demoUser())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(problemJson(p[0], p[1], p[2])))
                     .andExpect(status().isCreated());
