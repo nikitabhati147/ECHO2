@@ -1,0 +1,19 @@
+# Render reads this file to create the service. "sync: false" values are typed into Render's
+# dashboard and never stored in Git.
+services:
+  - type: web
+    name: echo
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_URL        # jdbc:postgresql://HOST/DATABASE?sslmode=require
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

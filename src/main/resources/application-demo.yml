@@ -1,6 +1,9 @@
 # The public demo site. Uses the real database and needs a real JWT_SECRET, but the numbers are
 # small enough for a visitor to watch a problem climb the ladder.
 spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5
   flyway:
     locations: classpath:db/migration,classpath:db/seed
 
@@ -13,3 +16,9 @@ app:
     response-window: 3m
     resolution-window: 10m
     sweep-interval: 10s
+
+# The free host has little memory, so keep the pools small.
+server:
+  tomcat:
+    threads:
+      max: 30
