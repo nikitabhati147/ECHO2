@@ -6,6 +6,7 @@ import com.echo.escalation.EscalationService;
 import com.echo.problem.ProblemRepository;
 import com.echo.problem.ProblemStatus;
 import com.echo.user.CurrentUserProvider;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +51,12 @@ public class VoiceService {
             problems.changeVoiceCount(problemId, -1);
         }
         return new VoiceResponse(problemId, false, problems.findVoiceCount(problemId));
+    }
+
+    /** Which of these problems has the current user voiced? One query for a whole page of the feed. */
+    @Transactional(readOnly = true)
+    public List<UUID> voicedByMe(List<UUID> problemIds) {
+        return voices.findVoicedProblemIds(currentUser.requireCurrentUser().getId(), problemIds);
     }
 
     private void requireActiveProblem(UUID problemId) {
