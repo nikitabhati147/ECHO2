@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -27,6 +28,19 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
 class SecurityConfig {
+
+    /** The API docs page is public, and its bundled code needs inline styles, so it gets its own looser rules. */
+    @Bean
+    @Order(1)
+    SecurityFilterChain apiDocsFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/swagger-ui/**", "/v3/api-docs/**")
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                                + "frame-ancestors 'none'")))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .build();
+    }
 
     /**
      * Runs before every controller. Reading is public; everything not listed here needs a valid token,

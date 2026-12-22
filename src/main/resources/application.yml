@@ -37,9 +37,12 @@ app:
     response-window: 7d
     resolution-window: 14d
     sweep-interval: 1m
-    public-url: ${PUBLIC_URL:http://localhost:8080}
+    public-url: ${PUBLIC_URL:${RENDER_EXTERNAL_URL:http://localhost:8080}}
 
 server:
+  port: ${PORT:8080}
+  # The host's proxy handles HTTPS. Trust its headers, so links we build start with https.
+  forward-headers-strategy: native
   error:
     include-stacktrace: never
 

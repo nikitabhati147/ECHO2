@@ -15,7 +15,7 @@ Someone reports a problem, for example a factory dumping waste near a college. L
 | Persistence | PostgreSQL, Spring Data JPA (Hibernate), Flyway migrations |
 | API | REST, Bean Validation, RFC 9457 problem-detail errors |
 | Email | Transactional outbox; demo inbox by default, SMTP optional |
-| Ops | Spring Actuator health checks, Docker Compose, GitHub Actions CI |
+| Ops | Docker, Render, Spring Actuator health checks, GitHub Actions CI |
 | Web page | Plain JavaScript modules served by Spring Boot, no build step |
 | Testing | JUnit 5, Spring MockMvc full-stack integration tests; H2 locally, real PostgreSQL in CI |
 
@@ -47,6 +47,17 @@ Add the `demo` profile (`dev,h2,demo`) for sample problems that are one voice aw
 Outside the `dev` profile you must set `JWT_SECRET` (at least 32 characters). The app refuses to start without it.
 
 **Tests:** `./mvnw verify`
+
+## Deploying
+
+[`render.yaml`](render.yaml) creates the service on Render from the [`Dockerfile`](Dockerfile), using a PostgreSQL database such as Neon. You enter these when Render asks:
+
+| Setting | Value |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://HOST/DATABASE?sslmode=require` (no user or password in it) |
+| `DB_USERNAME`, `DB_PASSWORD` | From the database provider |
+
+Render generates `JWT_SECRET` itself. With Neon, use the direct host, not the one containing `-pooler`: Flyway needs a normal session to lock the database while it migrates.
 
 ## How escalation works
 
@@ -85,6 +96,8 @@ Level 1 is the directly responsible party, level 2 local government and level 3 
 | `POST` | `/api/v1/replies/{token}` | link | Authority acknowledges or resolves |
 | `GET` | `/api/v1/demo/inbox` | | Latest emails. Exists only in demo mode |
 | `GET` | `/actuator/health` | | Health check |
+
+Interactive docs are at `/swagger-ui/index.html`.
 
 Send the token as `Authorization: Bearer <accessToken>`. Tokens last one hour.
 
@@ -140,4 +153,4 @@ Every error, from any endpoint, has the same JSON shape:
 - [x] Day 3: Escalation engine: state machine, deadlines, transactional outbox
 - [ ] Day 4: AI classification and moderation, authority suggestions with human verification
 - [x] Day 5: Web page
-- [ ] Day 6: Deployment, OpenAPI docs, architecture diagram
+- [ ] Day 6: Live deployment (Docker image and OpenAPI docs are done)

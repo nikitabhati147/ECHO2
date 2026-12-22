@@ -25,9 +25,9 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -47,3 +47,45 @@ jobs:
         with:
           name: surefire-reports
           path: target/surefire-reports
+
+  # Builds the image we deploy and starts it with the free plan's memory limit and a real database.
+  docker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: echo
+          POSTGRES_USER: echo
+          POSTGRES_PASSWORD: echo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U echo -d echo"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -t echo-api .
+
+      - name: Start it and check it answers
+        run: |
+          docker run -d --name echo --network host --memory 512m \
+            -e SPRING_PROFILES_ACTIVE=demo -e PORT=10000 \
+            -e JWT_SECRET=only-used-inside-this-ci-smoke-test-run \
+            -e DB_URL=jdbc:postgresql://localhost:5432/echo -e DB_USERNAME=echo -e DB_PASSWORD=echo \
+            echo-api
+          for i in $(seq 1 60); do
+            curl -fs localhost:10000/actuator/health && break
+            sleep 2
+          done
+          curl -fsS localhost:10000/api/v1/problems | grep -q '"totalItems":3'
+          curl -fsS -o /dev/null localhost:10000/swagger-ui/index.html
+          docker stats --no-stream echo
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs echo
