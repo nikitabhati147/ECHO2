@@ -1,0 +1,15 @@
+# The public demo site. Uses the real database and needs a real JWT_SECRET, but the numbers are
+# small enough for a visitor to watch a problem climb the ladder.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+
+app:
+  mail:
+    mode: demo   # fixed, so the public demo can never email anyone
+    dispatch-interval: 5s
+  escalation:
+    voice-threshold: 3
+    response-window: 3m
+    resolution-window: 10m
+    sweep-interval: 10s

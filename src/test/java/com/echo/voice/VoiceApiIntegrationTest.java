@@ -93,6 +93,10 @@ class VoiceApiIntegrationTest {
                 .andExpect(jsonPath("$.voiceCount").value(2));
         mvc.perform(get("/api/v1/problems/{id}", problemId))
                 .andExpect(jsonPath("$.voiceCount").value(2));
+        mvc.perform(get("/api/v1/voices/mine").param("problemIds", problemId.toString()).with(as(people.get(0))))
+                .andExpect(jsonPath("$[0]").value(problemId.toString()));
+        mvc.perform(get("/api/v1/voices/mine").param("problemIds", problemId.toString()).with(as(people.get(3))))
+                .andExpect(jsonPath("$").isEmpty());
         for (int i = 0; i < 2; i++) {
             mvc.perform(delete("/api/v1/problems/{id}/voice", problemId).with(as(people.get(0))))
                     .andExpect(status().isOk())
