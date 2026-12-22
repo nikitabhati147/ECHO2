@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -26,7 +27,7 @@ public class User {
     @Column(name = "display_name", nullable = false, length = 80)
     private String displayName;
 
-    @Column(name = "password_hash", length = 100)
+    @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -41,10 +42,16 @@ public class User {
     protected User() {
     }
 
-    public User(String email, String displayName, Role role) {
-        this.email = email;
+    public User(String email, String displayName, String passwordHash, Role role) {
+        this.email = normalizeEmail(email);
         this.displayName = displayName;
+        this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    /** Emails are stored lower-case, so Asha@x.com and asha@x.com can't become two accounts. */
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     public UUID getId() {
@@ -57,6 +64,10 @@ public class User {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public Role getRole() {

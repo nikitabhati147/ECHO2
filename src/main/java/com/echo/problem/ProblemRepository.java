@@ -8,6 +8,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ProblemRepository extends JpaRepository<Problem, UUID>, JpaSpecificationExecutor<Problem> {
 
@@ -22,4 +24,15 @@ public interface ProblemRepository extends JpaRepository<Problem, UUID>, JpaSpec
 
     @EntityGraph(attributePaths = "author")
     Optional<Problem> findWithAuthorById(UUID id);
+
+    /*
+     * The database does the arithmetic. Reading the count in Java, adding 1 and saving it back
+     * would lose voices whenever two people click at the same moment.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Problem p SET p.voiceCount = p.voiceCount + :delta WHERE p.id = :id")
+    void changeVoiceCount(UUID id, int delta);
+
+    @Query("SELECT p.voiceCount FROM Problem p WHERE p.id = :id")
+    int findVoiceCount(UUID id);
 }

@@ -5,6 +5,11 @@ spring:
   jpa:
     show-sql: false
 
+app:
+  jwt:
+    # Local development only. Real environments set JWT_SECRET.
+    secret: ${JWT_SECRET:local-development-only-secret-not-for-production}
+
 logging:
   level:
     com.echo: DEBUG

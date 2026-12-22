@@ -15,6 +15,13 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+app:
+  jwt:
+    # No default on purpose: without a real secret the app must refuse to start.
+    secret: ${JWT_SECRET}
+    issuer: echo-api
+    ttl: 1h
+
 server:
   error:
     include-stacktrace: never
