@@ -8,6 +8,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: echo
+          POSTGRES_USER: echo
+          POSTGRES_PASSWORD: echo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U echo -d echo"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,6 +35,11 @@ jobs:
 
       - name: Build and test
         run: ./mvnw -B verify
+        # Environment variables beat the h2 profile, so in CI the tests run on real PostgreSQL.
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/echo
+          SPRING_DATASOURCE_USERNAME: echo
+          SPRING_DATASOURCE_PASSWORD: echo
 
       - name: Upload test reports on failure
         if: failure()
