@@ -1,10 +1,14 @@
 # Echo
 
+**Live demo: [echo-dl5f.onrender.com](https://echo-dl5f.onrender.com)** · [API docs](https://echo-dl5f.onrender.com/swagger-ui/index.html)
+
+Click **Log in > Use the demo account**, add your voice to a problem, then open the **Demo inbox** and answer as the authority. It runs on a free plan that sleeps when idle, so the first visit can take a minute or two. No real emails are sent.
+
 **A focused platform for voicing local problems and escalating them until someone acts.**
 
 Someone reports a problem, for example a factory dumping waste near a college. Local residents and students see it in their feed and add their voice. Once enough people have voiced it, Echo sends **one** verified notice to the party directly responsible. If nobody responds in time, the problem escalates automatically: **directly responsible party → local government → NGOs**.
 
-> Status: in active development. the backend works end to end, including the escalation engine. with a web page to use it. Next: live demo.
+> Status: v1 is live. Next: AI classification and moderation.
 
 ## Tech stack
 
@@ -153,4 +157,4 @@ Every error, from any endpoint, has the same JSON shape:
 - [x] Day 3: Escalation engine: state machine, deadlines, transactional outbox
 - [ ] Day 4: AI classification and moderation, authority suggestions with human verification
 - [x] Day 5: Web page
-- [ ] Day 6: Live deployment (Docker image and OpenAPI docs are done)
+- [x] Day 6: Docker image, OpenAPI docs, live deployment on Render and Neon
