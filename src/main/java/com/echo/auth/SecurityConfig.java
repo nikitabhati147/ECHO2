@@ -41,7 +41,12 @@ class SecurityConfig {
                 // Authorization header and keep no session, so there is nothing to forge.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // The browser may only run our own script files, so injected scripts don't execute.
+                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/respond.html", "/assets/**",
+                                "/api/v1/config").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/problems", "/api/v1/problems/{id}",
                                 "/api/v1/problems/{id}/timeline", "/api/v1/demo/inbox").permitAll()

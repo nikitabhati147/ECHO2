@@ -44,6 +44,12 @@ public interface ProblemRepository extends JpaRepository<Problem, UUID>, JpaSpec
     @Query("SELECT p.status FROM Problem p WHERE p.id = :id")
     Optional<ProblemStatus> findStatus(UUID id);
 
+    boolean existsByTitleAndStatus(String title, ProblemStatus status);
+
+    @Modifying
+    @Query("DELETE FROM Problem p WHERE p.createdAt < :cutoff")
+    int deleteCreatedBefore(Instant cutoff);
+
     /** Locks the row until the transaction ends; anyone else who wants to change this problem waits. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Problem> findLockedById(UUID id);

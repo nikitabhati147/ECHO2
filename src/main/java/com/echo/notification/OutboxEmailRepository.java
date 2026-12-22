@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface OutboxEmailRepository extends JpaRepository<OutboxEmail, UUID> {
@@ -17,6 +18,10 @@ public interface OutboxEmailRepository extends JpaRepository<OutboxEmail, UUID> 
             FOR UPDATE SKIP LOCKED
             """)
     List<OutboxEmail> lockDue(Instant now, int batchSize);
+
+    @Modifying
+    @Query("DELETE FROM OutboxEmail e WHERE e.createdAt < :cutoff")
+    int deleteCreatedBefore(Instant cutoff);
 
     List<OutboxEmail> findTop20ByOrderByCreatedAtDesc();
 }
