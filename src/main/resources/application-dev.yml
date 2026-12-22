@@ -9,6 +9,14 @@ app:
   jwt:
     # Local development only. Real environments set JWT_SECRET.
     secret: ${JWT_SECRET:local-development-only-secret-not-for-production}
+  # Small numbers, so the whole ladder can be watched in a few minutes.
+  mail:
+    dispatch-interval: 2s
+  escalation:
+    voice-threshold: 3
+    response-window: 2m
+    resolution-window: 5m
+    sweep-interval: 5s
 
 logging:
   level:
