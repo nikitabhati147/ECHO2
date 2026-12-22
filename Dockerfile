@@ -4,6 +4,8 @@ WORKDIR /src
 # Dependencies first: this layer is reused until pom.xml changes, so most builds skip the downloads.
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
+# The Maven download sometimes fails on shared build servers, so try more than once.
+RUN for wait in 5 15 30 60; do ./mvnw -v && exit 0; sleep $wait; done; ./mvnw -v
 RUN ./mvnw -B -q dependency:go-offline
 COPY src src
 # CI has already run the tests.
