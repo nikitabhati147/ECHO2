@@ -52,5 +52,8 @@ class DemoDataTest {
         mvc.perform(get("/api/v1/config"))
                 .andExpect(jsonPath("$.voiceThreshold").value(3))
                 .andExpect(jsonPath("$.demo").value(true));
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/problems']").exists());
     }
 }
