@@ -4,7 +4,7 @@
 
 Someone reports a problem, for example a factory dumping waste near a college. Local residents and students see it in their feed and add their voice. Once enough people have voiced it, Echo sends **one** verified notice to the party directly responsible. If nobody responds in time, the problem escalates automatically: **directly responsible party → local government → NGOs**.
 
-> Status: in active development. the backend works end to end, including the escalation engine. Next: web page and live demo.
+> Status: in active development. the backend works end to end, including the escalation engine. with a web page to use it. Next: live demo.
 
 ## Tech stack
 
@@ -16,6 +16,7 @@ Someone reports a problem, for example a factory dumping waste near a college. L
 | API | REST, Bean Validation, RFC 9457 problem-detail errors |
 | Email | Transactional outbox; demo inbox by default, SMTP optional |
 | Ops | Spring Actuator health checks, Docker Compose, GitHub Actions CI |
+| Web page | Plain JavaScript modules served by Spring Boot, no build step |
 | Testing | JUnit 5, Spring MockMvc full-stack integration tests; H2 locally, real PostgreSQL in CI |
 
 ## Running locally
@@ -33,13 +34,15 @@ docker compose up -d
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-The API runs at `http://localhost:8080`. Sample requests are in [`api.http`](api.http).
+Open `http://localhost:8080` for the web page. Sample requests are in [`api.http`](api.http).
 
 The `dev` profile adds a demo account; its login is in [`R__demo_data.sql`](src/main/resources/db/seed/R__demo_data.sql).
 
 In `dev`, a problem escalates after 3 voices and each level has 2 minutes to reply, so you can watch the whole ladder. The normal settings are 25 voices and 7 days.
 
-**No real email is sent by default.** Echo runs in demo mode, where the emails can be read at `/api/v1/demo/inbox`. Set `MAIL_MODE=smtp` and the `spring.mail.*` settings to send for real.
+Add the `demo` profile (`dev,h2,demo`) for sample problems that are one voice away from escalating.
+
+**No real email is sent by default.** Echo runs in demo mode, where you can read the emails in the Demo inbox and answer them as the authority. Set `MAIL_MODE=smtp` and the `spring.mail.*` settings to send for real.
 
 Outside the `dev` profile you must set `JWT_SECRET` (at least 32 characters). The app refuses to start without it.
 
@@ -117,8 +120,12 @@ Every error, from any endpoint, has the same JSON shape:
 - **Deadlines live in the database**, so a restart doesn't forget them.
 - **Authorities reply through a secret link**, with no account. Only a hash of its token is stored on the problem, and it stops working once the problem moves on. Opening the link changes nothing, because email scanners open links automatically.
 
+- **User text is never treated as HTML.** The page inserts it as plain text, and a Content Security Policy blocks any script that isn't ours.
+
 ## Known limitations
 
+- Posts aren't moderated. The public demo deletes everything visitors create after a day.
+- The login token is kept in the browser's `localStorage`, which is simple but readable by any script on the page. The Content Security Policy above is what guards it.
 - Authorities are matched by place and category only. Two factories in the same area can't be told apart yet, so real sending should wait for a human check.
 - There is no screen for managing authorities; they are added in the database.
 
@@ -132,5 +139,5 @@ Every error, from any endpoint, has the same JSON shape:
 - [x] Day 2: Authentication (Spring Security + JWT), voicing
 - [x] Day 3: Escalation engine: state machine, deadlines, transactional outbox
 - [ ] Day 4: AI classification and moderation, authority suggestions with human verification
-- [ ] Day 5: Test hardening (Testcontainers) and web UI
+- [x] Day 5: Web page
 - [ ] Day 6: Deployment, OpenAPI docs, architecture diagram
