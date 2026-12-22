@@ -52,7 +52,9 @@ public class Problem {
 
     private Double longitude;
 
-    @Column(name = "voice_count", nullable = false)
+    // updatable = false: only ProblemRepository.changeVoiceCount may change it. Otherwise saving a
+    // problem for another reason would write back an old count and erase newer voices.
+    @Column(name = "voice_count", nullable = false, updatable = false)
     private int voiceCount;
 
     @CreationTimestamp
