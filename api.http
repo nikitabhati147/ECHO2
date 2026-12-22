@@ -40,6 +40,18 @@ Authorization: Bearer {{token}}
 DELETE http://localhost:8080/api/v1/problems/{{problem.response.body.id}}/voice
 Authorization: Bearer {{token}}
 
+### History of a problem
+GET http://localhost:8080/api/v1/problems/{{problem.response.body.id}}/timeline
+
+### Demo inbox: the emails authorities got. The reply token is the part after # in the link.
+GET http://localhost:8080/api/v1/demo/inbox
+
+### Reply as the authority (paste a token from the inbox)
+POST http://localhost:8080/api/v1/replies/PASTE_TOKEN_HERE
+Content-Type: application/json
+
+{ "action": "ACKNOWLEDGE", "message": "We are looking into it" }
+
 ### Feed (filters optional)
 GET http://localhost:8080/api/v1/problems?locality=rohini&category=ENVIRONMENT&page=0&size=20
 

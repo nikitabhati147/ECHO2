@@ -14,6 +14,12 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+  mail:
+    properties:
+      # Without these, one stuck mail server could block the sender forever.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 app:
   jwt:
@@ -21,6 +27,17 @@ app:
     secret: ${JWT_SECRET}
     issuer: echo-api
     ttl: 1h
+  mail:
+    # demo = nothing is really sent, emails are readable in the demo inbox. smtp = real email.
+    mode: ${MAIL_MODE:demo}
+    from: ${MAIL_FROM:no-reply@example.com}
+    dispatch-interval: 10s
+  escalation:
+    voice-threshold: 25
+    response-window: 7d
+    resolution-window: 14d
+    sweep-interval: 1m
+    public-url: ${PUBLIC_URL:http://localhost:8080}
 
 server:
   error:

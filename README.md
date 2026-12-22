@@ -4,7 +4,7 @@
 
 Someone reports a problem, for example a factory dumping waste near a college. Local residents and students see it in their feed and add their voice. Once enough people have voiced it, Echo sends **one** verified notice to the party directly responsible. If nobody responds in time, the problem escalates automatically: **directly responsible party → local government → NGOs**.
 
-> Status: in active development. Day 2 of 6: accounts and voicing.
+> Status: in active development. the backend works end to end, including the escalation engine. Next: web page and live demo.
 
 ## Tech stack
 
@@ -14,6 +14,7 @@ Someone reports a problem, for example a factory dumping waste near a college. L
 | Security | Spring Security, JWT bearer tokens, BCrypt |
 | Persistence | PostgreSQL, Spring Data JPA (Hibernate), Flyway migrations |
 | API | REST, Bean Validation, RFC 9457 problem-detail errors |
+| Email | Transactional outbox; demo inbox by default, SMTP optional |
 | Ops | Spring Actuator health checks, Docker Compose, GitHub Actions CI |
 | Testing | JUnit 5, Spring MockMvc full-stack integration tests; H2 locally, real PostgreSQL in CI |
 
@@ -36,9 +37,32 @@ The API runs at `http://localhost:8080`. Sample requests are in [`api.http`](api
 
 The `dev` profile adds a demo account; its login is in [`R__demo_data.sql`](src/main/resources/db/seed/R__demo_data.sql).
 
+In `dev`, a problem escalates after 3 voices and each level has 2 minutes to reply, so you can watch the whole ladder. The normal settings are 25 voices and 7 days.
+
+**No real email is sent by default.** Echo runs in demo mode, where the emails can be read at `/api/v1/demo/inbox`. Set `MAIL_MODE=smtp` and the `spring.mail.*` settings to send for real.
+
 Outside the `dev` profile you must set `JWT_SECRET` (at least 32 characters). The app refuses to start without it.
 
 **Tests:** `./mvnw verify`
+
+## How escalation works
+
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN
+    OPEN --> LEVEL_1: enough voices
+    LEVEL_1 --> LEVEL_2: no reply in time
+    LEVEL_2 --> LEVEL_3: no reply in time
+    LEVEL_3 --> CLOSED: no reply in time
+    LEVEL_1 --> RESOLVED: authority resolves
+    LEVEL_2 --> RESOLVED: authority resolves
+    LEVEL_3 --> RESOLVED: authority resolves
+    RESOLVED --> LEVEL_2: reporter disputes
+    RESOLVED --> LEVEL_3: reporter disputes
+    CLOSED --> [*]
+```
+
+Level 1 is the directly responsible party, level 2 local government and level 3 NGOs. A level with no matching authority is skipped, and a problem can close early if nobody is left to contact. Acknowledging a problem gives the authority extra time once.
 
 ## API (v1)
 
@@ -52,6 +76,11 @@ Outside the `dev` profile you must set `JWT_SECRET` (at least 32 characters). Th
 | `DELETE` | `/api/v1/problems/{id}/voice` | yes | Remove your voice. Safe to repeat |
 | `GET` | `/api/v1/problems/{id}` | | Get one problem |
 | `GET` | `/api/v1/problems?category=&status=&locality=&page=&size=` | | Feed: newest first, paginated (max 50 per page) |
+| `GET` | `/api/v1/problems/{id}/timeline` | | Every escalation step so far |
+| `POST` | `/api/v1/problems/{id}/dispute` | reporter | Reject a false "resolved". Moves it to the next level |
+| `GET` | `/api/v1/replies/{token}` | link | What an authority sees after opening its email link |
+| `POST` | `/api/v1/replies/{token}` | link | Authority acknowledges or resolves |
+| `GET` | `/api/v1/demo/inbox` | | Latest emails. Exists only in demo mode |
 | `GET` | `/actuator/health` | | Health check |
 
 Send the token as `Authorization: Bearer <accessToken>`. Tokens last one hour.
@@ -83,7 +112,15 @@ Every error, from any endpoint, has the same JSON shape:
 - **Voicing is idempotent** (`PUT`/`DELETE`, `INSERT ... ON CONFLICT DO NOTHING`). Double clicks and retries count once, and the counter is changed by the database (`voice_count + 1`), so simultaneous voices aren't lost. Both cases have concurrency tests.
 - **Login doesn't reveal who has an account.** A wrong password and an unknown email give the same response and do the same hashing work.
 
+- **Transactional outbox.** The status change, its history entry and its email are saved in one transaction; a background job sends the email with retries. Delivery is *at least once*: an email is never lost, but a crash at the wrong moment can send it twice.
+- **Row locks decide races.** Of many simultaneous voices, exactly one triggers the escalation. A missed deadline found by two servers moves the problem one level. Both have concurrency tests.
+- **Deadlines live in the database**, so a restart doesn't forget them.
+- **Authorities reply through a secret link**, with no account. Only a hash of its token is stored on the problem, and it stops working once the problem moves on. Opening the link changes nothing, because email scanners open links automatically.
+
 ## Known limitations
+
+- Authorities are matched by place and category only. Two factories in the same area can't be told apart yet, so real sending should wait for a human check.
+- There is no screen for managing authorities; they are added in the database.
 
 - No rate limiting on login yet, so password guessing isn't slowed down.
 - Email addresses aren't verified, so one person could create several accounts to add extra voices.
@@ -93,7 +130,7 @@ Every error, from any endpoint, has the same JSON shape:
 
 - [x] Day 1: Domain model, schema, Problem API, validation, error handling, CI
 - [x] Day 2: Authentication (Spring Security + JWT), voicing
-- [ ] Day 3: Escalation engine: state machine, timers, transactional outbox, digest emails
+- [x] Day 3: Escalation engine: state machine, deadlines, transactional outbox
 - [ ] Day 4: AI classification and moderation, authority suggestions with human verification
 - [ ] Day 5: Test hardening (Testcontainers) and web UI
 - [ ] Day 6: Deployment, OpenAPI docs, architecture diagram

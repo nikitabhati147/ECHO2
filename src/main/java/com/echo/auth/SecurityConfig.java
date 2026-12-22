@@ -43,7 +43,10 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/problems", "/api/v1/problems/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/problems", "/api/v1/problems/{id}",
+                                "/api/v1/problems/{id}/timeline", "/api/v1/demo/inbox").permitAll()
+                        // Authorities have no account: the secret token in the link identifies them.
+                        .requestMatchers("/api/v1/replies/{token}").permitAll()
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 // Security errors happen before any controller runs. Hand them to GlobalExceptionHandler

@@ -1,5 +1,6 @@
 package com.echo.problem;
 
+import com.echo.authority.Authority;
 import com.echo.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -57,6 +58,20 @@ public class Problem {
     @Column(name = "voice_count", nullable = false, updatable = false)
     private int voiceCount;
 
+    /** The last authority contacted. Null until the first escalation. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_authority_id")
+    private Authority currentAuthority;
+
+    @Column(name = "respond_by")
+    private Instant respondBy;
+
+    @Column(name = "acknowledged_at")
+    private Instant acknowledgedAt;
+
+    @Column(name = "response_token_hash", length = 64)
+    private String responseTokenHash;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -83,6 +98,46 @@ public class Problem {
         this.longitude = longitude;
         this.status = ProblemStatus.OPEN;
         this.voiceCount = 0;
+    }
+
+    public void escalateTo(Authority authority, Instant deadline, String tokenHash) {
+        moveTo(authority.getLevel().status());
+        this.currentAuthority = authority;
+        this.respondBy = deadline;
+        this.responseTokenHash = tokenHash;
+        this.acknowledgedAt = null;
+    }
+
+    public void acknowledge(Instant newDeadline) {
+        this.acknowledgedAt = Instant.now();
+        this.respondBy = newDeadline;
+    }
+
+    public void resolve() {
+        moveTo(ProblemStatus.RESOLVED);
+        stopWaiting();
+    }
+
+    public void close() {
+        moveTo(ProblemStatus.CLOSED);
+        stopWaiting();
+    }
+
+    public boolean isOverdue(Instant now) {
+        return respondBy != null && !respondBy.isAfter(now);
+    }
+
+    /** The only place the status changes, so an illegal jump is impossible. */
+    private void moveTo(ProblemStatus next) {
+        if (!status.canMoveTo(next)) {
+            throw new IllegalStateException("A problem can't go from " + status + " to " + next);
+        }
+        this.status = next;
+    }
+
+    private void stopWaiting() {
+        this.respondBy = null;
+        this.responseTokenHash = null;
     }
 
     public UUID getId() {
@@ -123,6 +178,18 @@ public class Problem {
 
     public int getVoiceCount() {
         return voiceCount;
+    }
+
+    public Authority getCurrentAuthority() {
+        return currentAuthority;
+    }
+
+    public Instant getRespondBy() {
+        return respondBy;
+    }
+
+    public Instant getAcknowledgedAt() {
+        return acknowledgedAt;
     }
 
     public Instant getCreatedAt() {

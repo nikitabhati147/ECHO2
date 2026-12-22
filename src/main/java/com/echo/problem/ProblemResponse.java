@@ -18,13 +18,16 @@ public record ProblemResponse(
         Double longitude,
         int voiceCount,
         Author author,
+        String currentAuthority,
+        Instant respondBy,
+        boolean acknowledged,
         Instant createdAt,
         Instant updatedAt) {
 
     public record Author(UUID id, String displayName) {
     }
 
-    static ProblemResponse from(Problem p) {
+    public static ProblemResponse from(Problem p) {
         return new ProblemResponse(
                 p.getId(),
                 p.getTitle(),
@@ -36,6 +39,9 @@ public record ProblemResponse(
                 p.getLongitude(),
                 p.getVoiceCount(),
                 new Author(p.getAuthor().getId(), p.getAuthor().getDisplayName()),
+                p.getCurrentAuthority() == null ? null : p.getCurrentAuthority().getName(),
+                p.getRespondBy(),
+                p.getAcknowledgedAt() != null,
                 p.getCreatedAt(),
                 p.getUpdatedAt());
     }
